@@ -6,6 +6,9 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
 button:focus-visible{outline:2px solid var(--goldO);outline-offset:3px}
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;row-gap:.5rem;column-gap:1.5rem;padding:1.2rem clamp(1.4rem,3.2vw,3.2rem) 0;color:#fff;min-width:0}
 .brand{display:flex;align-items:center;gap:.9rem;font-size:.82rem;font-stretch:122%;letter-spacing:.14em;text-transform:uppercase;color:var(--goldO);white-space:nowrap}
+.brand{text-decoration:none;cursor:pointer}
+.brand:focus-visible{outline:2px solid var(--goldO);outline-offset:6px}
+@media print{.brand{cursor:auto}.brand:focus-visible{outline:0}}
 .brand b{color:#fffdf8;font-weight:500}
 .word{font-size:.82rem;font-stretch:122%;letter-spacing:.14em;text-transform:uppercase;color:var(--goldO)}
 #seal{width:2.5rem;height:2.5rem;overflow:visible;flex:none}

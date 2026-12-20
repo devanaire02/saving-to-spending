@@ -259,6 +259,16 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
   const foot = document.querySelector('.foot');
   if (foot) foot.textContent = foot.textContent.replace(/\d{4}\s*$/, String(new Date().getFullYear()));
   document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => runDrawing(showView(b.dataset.ch))));
+  // The seal, the wordmark and the tool name return to this tool's opening, as the Start tab does; the household, the
+  // sliders and the shelf sort stay as they are. A drawer still open (a keyboard press does not close it) is closed.
+  const home = document.getElementById('home');
+  if (home) home.addEventListener('click', e => {
+    e.preventDefault();
+    if (typeof closeDrawer === 'function') closeDrawer();
+    const hb = document.getElementById('household');
+    if (hb && hb.getAttribute('aria-expanded') === 'true') hb.click();
+    runDrawing(showOpening().then(() => { window.scrollTo(0, 0); document.getElementById('page').scrollTop = 0; }));
+  });
   const src = document.getElementById('srclink');
   if (src) src.addEventListener('click', () => runDrawing(showView('sources')));
   // A household change redraws the chapter on the page at the step it is on.
