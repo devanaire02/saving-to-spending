@@ -1,0 +1,200 @@
+/* From Saving to Spending: frame. Fonts: Newsreader and Archivo only (css/fonts.css). */
+:root{--page:#fffefb;--page2:#f6f1e6;--onyx:#171717;--ink:#1b1a18;--ink2:#3a3732;--mute:#6f6a60;--rule:#e4dccb;--gold:#80591a;--goldL:#b98f42;--goldO:#dcbc7c;--grey:#c9c3b6;--grey2:#a39d90;--serif:'Newsreader',Georgia,serif;--sans:'Archivo',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+body{background:var(--onyx);color:var(--ink);font-family:var(--sans);min-height:100vh;display:grid;grid-template-rows:auto 1fr auto auto}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--goldO);outline-offset:3px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;row-gap:.5rem;column-gap:1.5rem;padding:1.2rem clamp(1.4rem,3.2vw,3.2rem) 0;color:#fff;min-width:0}
+.brand{display:flex;align-items:center;gap:.9rem;font-size:.82rem;font-stretch:122%;letter-spacing:.14em;text-transform:uppercase;color:var(--goldO);white-space:nowrap}
+.brand b{color:#fffdf8;font-weight:500}
+.word{font-size:.82rem;font-stretch:122%;letter-spacing:.14em;text-transform:uppercase;color:var(--goldO)}
+#seal{width:2.5rem;height:2.5rem;overflow:visible;flex:none}
+#seal path{fill:none;stroke:var(--goldO);stroke-width:.9;vector-effect:non-scaling-stroke}
+.brand .tool{font:300 1.3rem/1 var(--serif);font-stretch:100%;letter-spacing:0;text-transform:none;color:#fffdf8;border-left:1px solid rgba(220,188,124,.38);padding-left:1.1rem;margin-left:.3rem}
+.acts{display:flex;gap:.7rem;flex:none;margin-left:auto}
+.acts button{white-space:nowrap;border:1px solid rgba(220,188,124,.38);color:#fff;padding:.55rem 1.1rem;font-size:.92rem}
+.acts button:hover{border-color:var(--goldO)}
+.acts button.solid{background:var(--goldO);color:#151515;font-weight:600;border-color:var(--goldO)}
+#tabs{flex:0 0 100%;min-width:0;display:flex;gap:clamp(.8rem,1.7vw,2.2rem);height:2.8rem;align-items:stretch;overflow-x:auto;scrollbar-width:none}
+#tabs button{color:#bfbab0;font-size:clamp(.78rem,.9vw + .1rem,1rem);display:flex;align-items:center;border-bottom:2px solid transparent;white-space:nowrap;padding:0}
+#tabs button:hover{color:#fff}
+#tabs button.on{color:#fff;border-bottom-color:var(--goldO)}
+main{display:grid;grid-template-columns:1fr minmax(20rem,27rem);min-height:0;margin:0 0 0 clamp(1.4rem,3.2vw,3.2rem)}
+#page{background:linear-gradient(180deg,var(--page),var(--page2));padding:2.6rem 3rem 1.6rem;display:flex;flex-direction:column;gap:1.1rem;min-height:0}
+#panel{color:#fff;padding:2.6rem 2.4rem;display:flex;flex-direction:column;gap:clamp(1rem,1.4vw,1.9rem)}
+#bar{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:2.6rem;row-gap:.7rem;padding:.6rem clamp(1.4rem,3.2vw,3.2rem) 1.2rem;color:#bfbab0}
+.rail{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.8rem}
+.rail span{font-size:.92rem;display:flex;flex-direction:column;gap:.6rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail span::after{content:"";height:2px;background:#3a3936}
+.rail span.done::after{background:#8d7650}
+.rail span.on{color:#fff}
+.rail span.on::after{background:var(--goldO)}
+.cap{flex:0 0 100%;color:#fff;font-size:clamp(1rem,.5vw + .75rem,1.2rem);line-height:1.45}
+.cap:empty{display:none}
+.ctl{display:flex;gap:.6rem}
+.ctl button{border:1px solid rgba(220,188,124,.38);color:#fff;padding:.6rem 1.2rem;font-size:.92rem}
+.footrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;column-gap:2rem;row-gap:.3rem;padding:0 clamp(1.4rem,3.2vw,3.2rem) .8rem}
+.foot{color:#8d8a83;font-size:.8rem}
+#srclink{color:#bfbab0;font-size:.8rem;border-bottom:1px solid rgba(220,188,124,.38);padding:0}
+#srclink:hover{color:#fff;border-bottom-color:var(--goldO)}
+/* The paycheck wall fills whatever room its chapter gives it (js/wall.js reads the box's size). */
+.wallbox{flex:1;min-height:clamp(14rem,40vh,60rem);position:relative}
+svg.wall{position:absolute;inset:0;width:100%;height:100%;overflow:visible;font-family:var(--sans)}
+svg.wall text{font-variant-numeric:lining-nums tabular-nums}
+/* The household drawer slides over the figures panel; it is onyx like the panel. */
+main{position:relative}
+/* Both drawers sit in the panel's grid cell, so they always match its width, on a resize too. */
+#page{grid-area:1/1}#panel{grid-area:1/2}
+#hhwrap{grid-area:1/2;position:relative;overflow:hidden;pointer-events:none;z-index:5}
+#hh{position:absolute;inset:0;background:var(--onyx);color:#fff;padding:2.2rem 2.4rem;display:flex;flex-direction:column;gap:1.5rem;overflow-y:auto;border-left:1px solid rgba(220,188,124,.38);
+  transform:translateX(100%);visibility:hidden;transition:transform .45s cubic-bezier(.4,0,.2,1),visibility 0s .45s;outline:0}
+#hh.open{transform:none;visibility:visible;pointer-events:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),visibility 0s}
+.hhhead{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
+#hh-kind,#hh-reset{border:1px solid rgba(220,188,124,.38);color:#fff;padding:.5rem 1rem;font-size:.92rem}
+#hh-kind:hover,#hh-reset:hover{border-color:var(--goldO)}
+#hh-reset{align-self:flex-start}
+.hhrows{display:flex;flex-direction:column;gap:1.1rem}
+.hhf{display:flex;flex-direction:column;gap:.35rem}
+.hhf[hidden]{display:none}
+.hhf span{font-size:.78rem;font-stretch:112%;letter-spacing:.1em;text-transform:uppercase;color:var(--goldO)}
+.hhf input{font:300 clamp(1.3rem,.8vw + 1rem,1.7rem)/1.2 var(--serif);font-variant-numeric:lining-nums tabular-nums;color:#fff;background:transparent;border:0;border-bottom:1px solid rgba(220,188,124,.38);border-radius:0;padding:.2rem 0;width:100%}
+.hhf input:focus{outline:0;border-bottom-color:var(--goldO)}
+@media (prefers-reduced-motion:reduce){#hh,#hh.open{transition:none}}
+@media print{#hhwrap{display:none}}
+/* A chapter: kicker and headline, lede, key, wall; the panel’s big figures and source. */
+/* Headlines: a gold kicker (Archivo capitals behind a short gold line) over one plain Newsreader statement. Bold marks a
+   fact to remember, short, in the statement's own color; no italics and no gold in titles. */
+.hl{display:flex;flex-direction:column;gap:.7rem;min-width:0}
+.kicker{display:flex;align-items:center;gap:1rem;font:500 clamp(.95rem,.5vw + .75rem,1.3rem)/1.2 var(--sans);font-stretch:118%;letter-spacing:.15em;text-transform:uppercase;font-style:normal;color:var(--gold)}
+.kicker::before{content:"";flex:none;width:3rem;height:1.5px;background:currentColor}
+.kicker:empty{display:none}
+.stmt{font:300 clamp(2rem,1.9vw + 1.4rem,3.6rem)/1.06 var(--serif);font-style:normal;letter-spacing:-.018em;color:var(--ink);text-wrap:balance}
+.stmt b,.stmt strong{font-weight:500;color:inherit;letter-spacing:-.02em}
+#hh .kicker,#sd .kicker{font-size:.8rem;color:var(--goldO)}
+#hh .stmt,#sd .stmt{font-size:clamp(1.45rem,1vw + 1.05rem,1.9rem);line-height:1.12;color:#fffdf8}
+.lede{font-size:clamp(1rem,.45vw + .8rem,1.2rem);line-height:1.55;color:var(--ink2);max-width:66ch}
+.lede.soon{color:var(--mute)}
+#page .note{font-size:clamp(.84rem,.25vw + .72rem,.95rem);line-height:1.4;color:var(--mute);margin-top:-.4rem}
+#page .note:empty{display:none}
+.key{display:flex;flex-wrap:wrap;column-gap:1.8rem;row-gap:.4rem;font-size:clamp(.85rem,.3vw + .7rem,1rem);color:var(--ink2)}
+.key:empty{display:none}
+.key b{display:inline-block;width:.95em;height:.95em;vertical-align:-.12em;margin-right:.5rem}
+.fig .n{font:300 clamp(2.4rem,2.2vw + 1.2rem,5.2rem)/.95 var(--serif);letter-spacing:-.02em;font-variant-numeric:lining-nums;white-space:nowrap}
+.fig .n.g{color:var(--goldO)}
+.fig p{font-size:clamp(.88rem,.3vw + .72rem,1rem);line-height:1.45;color:#dcd6c8;margin-top:.45rem;max-width:30ch}
+.fig+.fig{border-top:1px solid rgba(220,188,124,.2);padding-top:clamp(1rem,1.2vw,1.7rem)}
+.src{font-size:.82rem;line-height:1.5;color:#8d8a83;margin-top:auto}
+/* Short windows (1366×768, or 1920×1080 at 150%): tighter spacing so the drawer, the chapter and its figures fit. */
+@media (max-height:900px){#hh{padding:1.4rem 2rem;gap:1rem}.hhrows{gap:.55rem}.hhf span{font-size:.75rem}.hhf input{font-size:1.25rem;padding:.1rem 0}
+  #page{padding:1.4rem 2.2rem 1rem;gap:.7rem}#page .stmt{font-size:clamp(1.8rem,5.2vh,2.9rem)}#page .kicker{font-size:clamp(.82rem,1.9vh,1.05rem)}#page .hl{gap:.45rem}.lede{font-size:clamp(.92rem,2.1vh,1.05rem);line-height:1.45}.key{font-size:.82rem}.wallbox{min-height:13rem}#panel{padding:1.4rem 1.8rem;gap:.8rem}.fig .n{font-size:clamp(1.9rem,5.4vh,3.4rem)}.fig p{font-size:.84rem;line-height:1.35;max-width:38ch;margin-top:.3rem}.fig+.fig{padding-top:.8rem}.src{font-size:.75rem;line-height:1.4}}
+/* Chapter controls (2, 3, 4, 8): square buttons in groups, the picked one onyx; sliders in gold. */
+.ctrls{display:flex;flex-wrap:wrap;align-items:center;column-gap:2rem;row-gap:.6rem;font-size:clamp(.85rem,.3vw + .7rem,1rem);color:var(--ink2)}
+.seg{display:flex;align-items:center;gap:.4rem}
+.seg[hidden]{display:none}
+.seg span,.sl span{font-size:max(12px,.78em);font-stretch:112%;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-right:.4rem}
+.seg button{border:1px solid var(--goldL);color:var(--ink);padding:.4rem .9rem}
+.seg button:hover{background:#f1e8d6}
+.seg button[aria-pressed="true"]{background:var(--onyx);border-color:var(--onyx);color:#fff}
+.seg button:focus-visible,.ctrls a:focus-visible,.sl input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.ctrls a.out{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--goldL);margin-left:auto}
+.ctrls a.out:hover{color:var(--ink)}
+.sl{display:flex;align-items:center;gap:.6rem}
+.sl input{width:clamp(9rem,14vw,16rem);accent-color:var(--goldL)}
+.sl output{font:400 1.15em/1 var(--serif);font-variant-numeric:lining-nums tabular-nums;color:var(--ink);min-width:7ch}
+/* Three postures: three narrow walls side by side, each with its settings and three figures. */
+.trio{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1.2rem,2vw,2.6rem);min-height:0}
+.post{display:flex;flex-direction:column;gap:.5rem;min-width:0}
+.post h2{font:300 clamp(1.3rem,.8vw + .9rem,1.9rem)/1.1 var(--serif);color:var(--ink)}
+.post .set{font-size:clamp(.8rem,.2vw + .7rem,.92rem);line-height:1.4;color:var(--mute);min-height:4.2em}
+.post .wallbox{min-height:clamp(11rem,30vh,48rem)}
+.pst{display:grid;gap:.45rem;border-top:1px solid var(--rule);padding-top:.6rem}
+.pst div{display:flex;flex-direction:column-reverse}
+.pst dd{font:300 clamp(1.4rem,1vw + 1rem,2.3rem)/1 var(--serif);font-variant-numeric:lining-nums;color:var(--ink);margin:0}
+.pst dt{font-size:clamp(.76rem,.2vw + .66rem,.88rem);line-height:1.35;color:var(--ink2)}
+.post.later .set,.post.later .pst{visibility:hidden}
+@media (max-height:900px){.ctrls{font-size:.82rem;row-gap:.4rem}.seg button{padding:.28rem .7rem}.post .set{font-size:.76rem;min-height:0}.post .wallbox{min-height:9rem}
+  .pst{gap:.25rem;padding-top:.35rem}.pst dd{font-size:1.25rem}.pst dt{font-size:.75rem}.post h2{font-size:1.2rem}}
+/* The strategy shelf (chapter 7): a grid of cards, each a button that opens its drawer. Faded means grey, never lower opacity. */
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(14.5rem,15vw + 3rem,19rem),1fr));gap:clamp(.7rem,1vw,1.2rem);align-content:start}
+.card{display:flex;flex-direction:column;gap:.45rem;text-align:left;background:#fffdf8;border:1px solid var(--rule);padding:clamp(.75rem,.8vw,1.05rem);color:var(--ink);transition:border-color .2s,color .75s cubic-bezier(.4,0,.2,1)}
+.card:hover{border-color:var(--goldL)}
+.card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.card .eye{font-size:.75rem;font-stretch:112%;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.card .nm{font:400 clamp(1.05rem,.4vw + .85rem,1.3rem)/1.15 var(--serif);color:var(--ink)}
+.card .flags{display:flex;flex-wrap:wrap;gap:.35rem}
+.card .flag{font-size:.75rem;letter-spacing:.04em;color:var(--ink);border:1px solid var(--ink2);padding:.05rem .4rem}
+.card .tr{font-size:clamp(.78rem,.15vw + .7rem,.88rem);line-height:1.4;color:var(--ink2)}
+.card .mini{display:block;position:relative;height:clamp(2rem,3vh,2.8rem);margin-top:auto}
+.card svg.wall.mini{position:absolute;inset:0;width:100%;height:100%}
+.card .meters{display:grid;grid-template-columns:1fr 1fr;column-gap:.9rem;row-gap:.2rem;border-top:1px solid var(--rule);padding-top:.45rem}
+.card .mt{display:flex;align-items:center;justify-content:space-between;gap:.4rem;font-size:.75rem;color:var(--ink2)}
+.card .dots{display:flex;gap:2px}
+.card .dots i{width:.62rem;height:.42rem;background:#e7e0d1}
+.card .dots i.on{background:var(--goldL)}
+.card.faded,.card.faded .nm,.card.faded .tr,.card.faded .eye,.card.faded .mt{color:var(--grey2)}
+.card.faded .dots i.on{background:var(--grey)}
+.card.faded .flag{color:var(--grey2);border-color:var(--grey)}
+.card.later{display:none}
+@media (max-height:900px){.shelf{gap:.6rem}.card{gap:.3rem;padding:.6rem .7rem}.card .tr{font-size:.76rem;line-height:1.3}.card .mini{height:1.7rem}.card .meters{row-gap:.1rem;padding-top:.3rem}}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+/* The strategy drawer: onyx, over the figures panel, like the household drawer. */
+#sdwrap{grid-area:1/2;position:relative;overflow:hidden;pointer-events:none;z-index:6}
+#sd{position:absolute;inset:0;background:var(--onyx);color:#fff;padding:2rem 2.2rem 2.4rem;overflow-y:auto;border-left:1px solid rgba(220,188,124,.38);
+  transform:translateX(100%);visibility:hidden;transition:transform .45s cubic-bezier(.4,0,.2,1),visibility 0s .45s;outline:0}
+#sd.open{transform:none;visibility:visible;pointer-events:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),visibility 0s}
+.sdx{float:right;border:1px solid rgba(220,188,124,.38);color:#fff;padding:.4rem .9rem;font-size:.85rem;margin:0 0 .6rem .8rem}
+.sdx:hover{border-color:var(--goldO)}
+.sdbody{display:flex;flex-direction:column;gap:.7rem;font-size:clamp(.88rem,.2vw + .78rem,.98rem);line-height:1.5;color:#e6e1d6}
+.sdbody h3{font-size:.75rem;font-stretch:112%;letter-spacing:.1em;text-transform:uppercase;color:var(--goldO);margin-top:.7rem}
+.sdplain{font:300 1.1em/1.4 var(--serif);color:#fffdf8}
+.sdflag{border-left:2px solid var(--goldO);padding-left:.7rem}
+.sdflag b{color:#fffdf8;font-weight:600}
+.sdlive .big b,.sdsplit b{font:300 1.5em/1 var(--serif);color:var(--goldO);font-variant-numeric:lining-nums}
+.sdt{width:100%;border-collapse:collapse;font-variant-numeric:lining-nums tabular-nums}
+.sdt th,.sdt td{text-align:left;padding:.3rem .4rem .3rem 0;border-bottom:1px solid rgba(220,188,124,.2);font-weight:400}
+.sdt thead th{font-size:max(12px,.78em);color:#bfbab0}
+.sdt td{color:#fffdf8}
+.sdsplit,.sdmeters,.sdsrc{list-style:none;padding:0;display:flex;flex-direction:column;gap:.35rem}
+.sdmeters{display:grid;grid-template-columns:1fr 1fr;gap:.2rem 1rem}
+.sdmeters span{color:#bfbab0;margin-right:.3rem}
+.sdsmall,.sdsrc{font-size:max(12px,.84em);color:#bfbab0}
+.sdsrc a{color:var(--goldO);text-decoration:none;border-bottom:1px solid rgba(220,188,124,.4)}
+.sdsrc a:hover{color:#fff}
+.sdsrc a:focus-visible,.sdx:focus-visible{outline:2px solid var(--goldO);outline-offset:2px}
+.sdnote{border-top:1px solid rgba(220,188,124,.2);padding-top:.3rem;display:flex;flex-direction:column;gap:.5rem}
+@media (prefers-reduced-motion:reduce){#sd,#sd.open{transition:none}}
+@media print{#sdwrap{display:none}}
+.seg[data-g="sort"]{flex-wrap:wrap;row-gap:.4rem}
+.seg[data-g="sort"] button{white-space:nowrap}
+/* The opening and "Where the numbers come from": light edge to edge, no figures panel. */
+body[data-view="start"] main,body[data-view="sources"] main{margin:0}
+body[data-view="start"] #page,body[data-view="sources"] #page{grid-column:1/-1;padding-left:clamp(1.4rem,3.2vw,3.2rem);padding-right:clamp(1.4rem,3.2vw,3.2rem)}
+body[data-view="start"] #panel,body[data-view="sources"] #panel{display:none}
+.opening{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(1rem,2.4vh,2.2rem);padding:clamp(1.5rem,6vh,6rem) 0}
+.bigseal{width:clamp(5.5rem,8vw + 2rem,11rem);height:clamp(5.5rem,8vw + 2rem,11rem);overflow:visible;flex:none}
+.bigseal path{fill:none;stroke:var(--goldL);stroke-width:.9;vector-effect:non-scaling-stroke}
+.opening .hl{align-items:center;gap:clamp(.8rem,1.6vh,1.4rem)}#page .opening .stmt{font-size:clamp(3rem,3.6vw + 1.8rem,7.4rem);line-height:1}
+.opening .lede{max-width:50ch;font-size:clamp(1.05rem,.5vw + .85rem,1.45rem)}
+.begin{background:var(--goldO);color:#151515;font-weight:600;border:1px solid var(--goldO);padding:.8rem 2.6rem;font-size:clamp(.95rem,.2vw + .9rem,1.1rem)}
+.begin:hover{background:#e6cb93}
+.begin:focus-visible,.toc button:focus-visible,.sources a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.toc{list-style:none;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem clamp(1rem,1.6vw,2.2rem);max-width:72rem;margin-top:clamp(.5rem,2vh,2rem)}
+.toc button,.toc li{color:var(--ink2);font-size:clamp(.9rem,.25vw + .8rem,1.08rem);border-bottom:1px solid transparent;padding:.15rem 0}
+.toc button:hover{color:var(--ink);border-bottom-color:var(--goldL)}
+.toc .num{color:var(--gold);font-variant-numeric:lining-nums;margin-right:.45rem}
+@media (max-height:900px){.opening{gap:.9rem;padding:1rem 0}#page .opening .stmt{font-size:clamp(2.6rem,9vh,4.6rem)}.bigseal{width:clamp(4rem,12vh,7rem);height:clamp(4rem,12vh,7rem)}}
+.sources{display:flex;flex-direction:column;gap:1.2rem}
+.srcgrid{columns:2 26rem;column-gap:clamp(2rem,3.4vw,4.5rem)}
+.srcsec{break-inside:avoid;margin-bottom:1.7rem}
+.srcsec.long{break-inside:auto}
+.srcsec h3,.srcsec li{break-inside:avoid}
+.srcsec h2{font:300 clamp(1.3rem,.7vw + 1rem,1.85rem)/1.15 var(--serif);color:var(--ink);margin-bottom:.55rem}
+.srcsec h3{font-size:.78rem;font-weight:400;font-stretch:112%;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:.9rem 0 .35rem}
+.srcsec ul{list-style:none;padding:0;display:flex;flex-direction:column;gap:.55rem;font-size:clamp(.88rem,.2vw + .8rem,1rem);line-height:1.5;color:var(--ink2)}
+.srcsec li b{color:var(--ink);font-weight:600}
+.srcsec .sub{display:block;padding-left:.9rem;border-left:1px solid var(--rule);margin-top:.2rem}
+.sources a{color:var(--gold);text-decoration:none;border-bottom:1px solid rgba(185,143,66,.45);overflow-wrap:anywhere}
+.sources a:hover{color:var(--ink)}
+.sources .when{color:var(--mute)}
+body[data-view="start"] #bar,body[data-view="sources"] #bar{display:none}
+body[data-view="start"] .footrow,body[data-view="sources"] .footrow{padding-top:.9rem}

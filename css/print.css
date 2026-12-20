@@ -1,0 +1,75 @@
+/* Print: the opening, every chapter in its full view and the sources, one per page, still. js/app.js (buildPrint) draws
+   them into #print just before printing. The pages have a fixed size, 960 × 720 px (11 × 8.5 in landscape, less .45 in
+   margins), so a chapter drawn into one on screen prints exactly as drawn. The figures panel prints light (ink on white). */
+#print{position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none}
+.sheet{width:960px;height:720px;background:#fff;color:var(--ink);font-family:var(--sans);display:grid;grid-template-columns:minmax(0,1fr) 270px;grid-template-rows:minmax(0,1fr) auto;column-gap:26px;row-gap:8px}
+.sheet .sfoot{grid-column:1/-1;font-size:9px;color:var(--mute)}
+.sheet[data-sheet="opening"],.sheet[data-sheet="sources"]{display:flex;flex-direction:column;justify-content:space-between}
+.sheet[data-sheet="sources"]{height:auto;gap:10px}
+.ppage{display:flex;flex-direction:column;gap:9px;min-width:0;min-height:0}
+#print .hl{gap:6px}#print .kicker{font-size:12px;gap:10px}#print .kicker::before{width:28px}
+#print .stmt{font:300 30px/1.05 var(--serif);letter-spacing:-.015em;color:var(--ink)}
+#print .lede{font-size:12.5px;line-height:1.45;color:var(--ink2);max-width:none}
+#print .note{font-size:10.5px;line-height:1.35;color:var(--mute)}
+#print .note:empty,#print .key:empty{display:none}
+#print .key{font-size:10.5px;column-gap:16px;color:var(--ink2)}
+#print .ctrls{font-size:10.5px;row-gap:4px;column-gap:14px}
+#print .seg button{padding:2px 7px}
+#print .ctrls a.out{display:none}
+#print .sl input{width:120px}
+#print .wallbox{flex:1 1 auto;min-height:0}
+#print .trio{gap:16px}
+#print .post h2{font-size:16px}
+#print .post .set{font-size:9.5px;min-height:0}
+#print .post .wallbox{min-height:0}
+#print .pst{gap:3px;padding-top:4px}
+#print .pst dd{font-size:17px}
+#print .pst dt{font-size:9px}
+#print .shelf{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+#print .card .meters{column-gap:8px}
+#print .card .dots i{width:6px;height:4px}
+#print .card{padding:5px 6px;gap:2px;background:#fff}
+#print .card .eye,#print .card .flag,#print .card .mt{font-size:8px}
+#print .card .nm{font-size:12px}
+/* The printed shelf keeps each card's name, flags and seven meters; the trade-off lines and tiny walls stay on screen,
+   so the 22 cards fit one page. */
+#print .card .tr,#print .card .mini,#print [data-sheet="shelf"] .ctrls,#print [data-sheet="shelf"] .key{display:none}
+#print .card .meters{padding-top:2px;row-gap:0}
+.ppanel{border-left:1px solid var(--rule);padding-left:20px;display:flex;flex-direction:column;gap:12px;color:var(--ink);background:#fff;min-height:0}
+#print .fig .n{font-size:38px;color:var(--ink)}
+#print .fig .n.g{color:var(--gold)}
+#print .fig p{font-size:11px;line-height:1.35;color:var(--ink2);max-width:none;margin-top:4px}
+#print .fig+.fig{border-top:1px solid var(--rule);padding-top:10px}
+#print .src{font-size:9px;line-height:1.35;color:var(--mute)}
+/* The shelf page: the cards take the full width; its figures sit in a strip along the bottom. */
+.sheet[data-sheet="shelf"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto}
+.sheet[data-sheet="shelf"] .ppanel{flex-direction:row;align-items:flex-start;border-left:0;border-top:1px solid var(--rule);padding:8px 0 0;gap:18px}
+#print [data-sheet="shelf"] .fig{flex:1}
+#print [data-sheet="shelf"] .fig .n{font-size:26px}
+#print [data-sheet="shelf"] .fig p{font-size:10px}
+#print [data-sheet="shelf"] .fig+.fig{border-top:0;padding-top:0;border-left:1px solid var(--rule);padding-left:14px}
+#print [data-sheet="shelf"] .src{flex:1.3;margin-top:0}
+#print .opening{flex:1;padding:30px 0;gap:18px}
+#print .bigseal{width:110px;height:110px}
+#print .opening .stmt{font-size:64px}#print .opening .kicker{font-size:15px}
+#print .opening .lede{font-size:15px;max-width:52ch}
+#print .toc{gap:6px 22px}
+#print .toc li{font-size:13px}
+#print .sources{gap:8px}
+#print .sources .lede{font-size:11px}
+#print .srcgrid{columns:3;column-gap:22px}
+#print .srcsec{margin-bottom:10px;break-inside:auto}
+#print .srcsec h2{font-size:15px;margin-bottom:4px}
+#print .srcsec h3{font-size:8px;margin:6px 0 2px}
+#print .srcsec ul{font-size:8px;line-height:1.35;gap:3px}
+#print .srcsec .sub{margin-top:0}
+@media print{
+  @page{size:11in 8.5in;margin:.45in}
+  html,body{background:#fff}
+  body{display:block;min-height:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  header.top,main,#bar,.footrow{display:none!important}
+  #print{position:static;width:auto;height:auto;overflow:visible;visibility:visible}
+  .sheet{break-after:page}
+  .sheet:last-child{break-after:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
