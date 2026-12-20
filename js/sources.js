@@ -47,10 +47,11 @@ function sourcesHtml() {
 
   // The brackets in use: the year in use, or the latest year published (js/statetax.js), with its last-verified date.
   const taxYear = stateTaxYear(), Y = stateTaxTable(taxYear);
+  const stateCopy = { published: 'brackets published at devanaire02.github.io/figures', saved: 'brackets saved from the last update', 'built-in': `brackets built into this page, checked ${fmtDay(Y.lastVerified)}` }[stateFigUsed] || 'brackets built into this page';
   const st = c => {
     // The source line says why when the standard deduction is from an earlier year (California); the heading says which.
     const T = Y[c], std = T.stdYear && T.stdYear !== taxYear ? `, ${T.stdYear} standard deduction` : '';
-    return srcItem(`${SRC_STATE_NAMES[c]}, ${taxYear} brackets${std}`, srcText(T.source), Y.lastVerified, 'Last verified');
+    return srcItem(`${SRC_STATE_NAMES[c]}, ${taxYear} brackets${std}`, `In use: ${escHtml(stateCopy)}. ${srcText(T.source)}`, Y.lastVerified, 'Last verified');
   };
   // Illinois's flat rate and retirement rule are listed once, with the yearly figures (STATES); here only the brackets.
   const stateTax = st('CA') + st('NY');
