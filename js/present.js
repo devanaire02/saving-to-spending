@@ -1,7 +1,9 @@
 /* Present mode: the presenter steps through a chapter at his own pace. No timers.
    → / Space / Page Down forward, ← / Page Up back, F the full view (last step), Esc leaves Present.
    Outside Present, on a chapter, → / Space / Page Down enter Present at step 1 (so a clicker alone never gets stuck);
-   ← / Page Up do nothing. After the last step the keys stay on the chapter: they never move on to the next one.
+   ← / Page Up do nothing. Inside Present the clicker moves on: at a chapter's last step forward opens the next chapter
+   (js/app.js crossChapter) at step 1, and at step 1 back opens the previous one at its last step. The first chapter's
+   step 1 and the last chapter's last step are the ends: nothing happens there.
    The footer's Back / Next buttons and the header's Present / Full view buttons do the same.
 
    Stepper(chapter, ctx), chapter = { id, title, steps: [{ label?, caption, state }], render(ctx, state) → Promise }.
@@ -12,6 +14,8 @@
 
 function Stepper(chapter, ctx) {
   const count = chapter.steps.length, dropped = () => Promise.resolve(false);
+  // Past either end of the chapter: the page moves to the neighbouring chapter, if there is one.
+  const edge = (s, dir) => typeof crossChapter === 'function' ? crossChapter(s, dir) : dropped();
   let token = 0, queued = false;
   const s = {
     chapter, count, step: count, presenting: false, busy: false,
@@ -32,9 +36,13 @@ function Stepper(chapter, ctx) {
     enter() { if (s.busy) return dropped(); s.presenting = true; return s.go(1); },
     next() {
       if (!s.presenting) return s.enter();
-      return s.busy || s.step >= count ? dropped() : s.go(s.step + 1);
+      if (s.busy) return dropped();
+      return s.step >= count ? edge(s, 1) : s.go(s.step + 1);
     },
-    back() { return !s.presenting || s.busy || s.step <= 1 ? dropped() : s.go(s.step - 1); },
+    back() {
+      if (!s.presenting || s.busy) return dropped();
+      return s.step <= 1 ? edge(s, -1) : s.go(s.step - 1);
+    },
     // Draws the current step again (a control changed). While a step is moving, it waits for it to settle.
     redraw() { if (s.busy) { queued = true; return dropped(); } return s.go(s.step); },
     full() { return !s.presenting || s.busy || s.step === count ? dropped() : s.go(count); },
@@ -65,10 +73,13 @@ function presentUi(s) {
 
 const Present = {
   stepper: null,
-  show(chapter) {
+  // at: omitted = the full view; 'first' / 'last' = presenting, at step 1 / the last step (moving between chapters).
+  show(chapter, at) {
     const ctx = { page: document.getElementById('page'), panel: document.getElementById('panel') };
-    this.stepper = Stepper(chapter, ctx);
-    return this.stepper.go(this.stepper.count);
+    const s = this.stepper = Stepper(chapter, ctx);
+    if (!at) return s.go(s.count);
+    s.presenting = true;
+    return s.go(at === 'last' ? s.count : 1);
   },
   // No chapter to step through (a tab whose chapter is not built yet): leave Present and clear the rail and caption.
   clear() {

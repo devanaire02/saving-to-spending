@@ -166,6 +166,17 @@ function showChapter(id) {
   return Promise.resolve();
 }
 
+/* Present, past the end of a chapter: dir +1 opens the next chapter at step 1, -1 the previous one at its last step,
+   presenting either way. At the first and last chapters (or beside a chapter not built yet) nothing happens. Called by
+   js/present.js with the stepper that hit its end; a stepper that is no longer the page's is ignored. */
+function crossChapter(from, dir) {
+  const to = CHAPTER_ORDER[CHAPTER_ORDER.indexOf(from.chapter.id) + dir];
+  if (from !== Present.stepper || !to || !CHAPTERS[to] || CHAPTER_ORDER.indexOf(from.chapter.id) < 0) return Promise.resolve(false);
+  currentChapter = to;
+  setView('chapter', to);
+  return Present.show(CHAPTERS[to], dir > 0 ? 'first' : 'last').then(() => true);
+}
+
 /* ---------- The opening ---------- */
 
 /* The seal, the title, one line, Begin and the eight chapter names. In print the names are a plain list. */
