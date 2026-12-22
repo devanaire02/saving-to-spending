@@ -1,179 +1,203 @@
-/* The moving picture on the opening page: fine gold lines on the light page that drift and settle. Three options are on
-   trial, picked with ?art=a, ?art=b or ?art=c; with none, the opening has no picture.
-     a  the wall, engraved: evenly spaced lines turn gold where they cross the household's real paycheck wall
-     b  the chapters around it: the same wall inside three slowly turning rings (the seal's rosettes), chapters round the rings
-     c  saving to spending: a silk ribbon rises through the saving years, rolls as it flows, and gives off a strand a year
-   It runs only while the opening is on screen, pauses with the tab, draws one still frame under reduced motion, and never
-   blocks a key or a click. */
+/* The chart on the opening page: the household's savings by age. Savings climb to the portfolio at retirement (what was saved,
+   and the growth on top of it), then come down as paychecks; the bars underneath show what is saved and paid out each year.
+   It draws itself once, then gold marks move up through the saving years and down through the spending years. It runs only
+   while the opening is on screen, pauses with the tab, draws one still frame under reduced motion, and never blocks a key
+   or a click. The earlier options (?art=a, b and c) are in git at 3cf0063. */
 
-const OPART_INK = { gold: '#b98f42', deep: '#80591a', grey: '#c9c3b6', faint: '#e3dccd', base: '#1b1a18', text: '#6f6a60' };
-
-function opartVariant() {
-  if (typeof location === 'undefined') return '';
-  const v = (new URLSearchParams(location.search).get('art') || '').toLowerCase();
-  return ['a', 'b', 'c'].includes(v) ? v : '';
-}
+const OPART_INK = { gold: '#b98f42', deep: '#80591a', faint: '#e3dccd', base: '#1b1a18', text: '#6f6a60', ink2: '#3a3732', halo: '#fdfbf5', grown: '#f5ecd6', put: '#dfc88f', kept: '#f7f0df' };
 
 function opartEase(p) { p = Math.min(1, Math.max(0, p)); return p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2; }
 
-/* The household's real-history wall: paycheck, shares sold, and which years were down (as chapter 5 colours them). */
-function opartWallData() {
-  const R = paycheckRuns(getHH());
-  return { pay: R.fwd.paycheck, sold: R.fwd.sharesSold, down: R.retF.map((r, i) => payDown(R.retF, i)), first: R.first, last: R.last, n: R.n };
+/* The arithmetic behind it, in today's dollars: level saving for OPART_SAVE years reaches the household's portfolio at
+   retirement, then its paycheck comes out for OPART_SPEND years, with savings growing OPART_REAL above inflation. */
+const OPART_SAVE = 35, OPART_SPEND = 30, OPART_REAL = .04;
+
+function opartLife(hh) {
+  const r = OPART_REAL, put = hh.start * r / ((1 + r) ** OPART_SAVE - 1), bal = [0], paid = [];
+  for (let k = 0; k < OPART_SAVE; k++) bal.push(bal[k] * (1 + r) + put);
+  let b = hh.start;
+  for (let k = 0; k < OPART_SPEND; k++) { b *= 1 + r; const out = Math.min(b, hh.pay); paid.push(out); b -= out; bal.push(b); }
+  const gone = paid.findIndex(v => v < hh.pay - .5);
+  return { put, pay: hh.pay, bal, paid, start: hh.start, end: b, age: hh.ages[0], wentIn: put * OPART_SAVE,
+    cameOut: paid.reduce((a, v) => a + v, 0), goneAge: gone < 0 ? null : hh.ages[0] + gone };
 }
 
-/* The engraved wall in box {x, y, w, h}: horizontal lines every `gap` px, gold inside a paycheck column, deep gold or grey
-   inside a shares-sold column, faint grey elsewhere. Lines ripple a little outside the columns and lie almost still inside. */
-function opartWall(ctx, box, D, t, still, o = {}) {
-  const n = D.n, colW = box.w / n, inner = colW * .66, gut = (colW - inner) / 2;
-  const base = box.y + box.h * .66, upH = box.h * .6, dnH = box.h * .3;
-  const pmax = Math.max(...D.pay) * 1.04, smax = Math.max(1, ...D.sold);
-  const rise = D.pay.map((_, i) => still ? 1 : opartEase((t - .25 - i * .045) / 1.1));
-  const gap = o.gap || Math.min(6, Math.max(3.5, box.h / 200)), step = Math.max(1, Math.min(5, colW / 4));
-  const P = { gold: new Path2D(), deep: new Path2D(), grey: new Path2D(), faint: new Path2D() };
-  for (let k = 0, y = box.y + gap / 2; y < box.y + box.h; k++, y += gap) {
-    let cur = null;
-    for (let x = box.x; x <= box.x + box.w + .1; x += step) {
-      const c = Math.min(n - 1, Math.floor((x - box.x) / colW)), lx = x - box.x - c * colW, inCol = lx >= gut && lx <= gut + inner;
-      const amp = inCol ? .35 : 1.5, wy = y + (still ? 0 : amp * Math.sin(x * .011 + t * .55 + k * .37));
-      let cls = 'faint';
-      if (inCol && wy <= base && wy >= base - D.pay[c] / pmax * upH * rise[c]) cls = 'gold';
-      else if (inCol && wy > base && wy <= base + D.sold[c] / smax * dnH * rise[c]) cls = D.down[c] ? 'deep' : 'grey';
-      if (o.clip && !o.clip(x, wy)) cls = null;
-      if (cls !== cur) { if (cls) P[cls].moveTo(x, wy); cur = cls; } else if (cls) P[cls].lineTo(x, wy);
-    }
+function opartShort(v) { return v >= 999500 ? '$' + Math.round(v / 1e5 + 1e-6) / 10 + 'M' : '$' + Math.round(v / 1e3) + 'k'; }
+/* What was saved, the growth on top and the total, rounded so that the two parts always add up to the total shown. */
+function opartParts(D) {
+  const cut = D.wentIn >= 999500 && D.start % 1e5 === 0 ? 1e5 : D.start % 1e4 === 0 ? 1e4 : 1e3;
+  const total = Math.round(D.start / cut) * cut, saved = Math.round(D.wentIn / cut) * cut;
+  const say = v => v >= 1e6 ? '$' + +(v / 1e6).toFixed(3) + 'M' : '$' + Math.round(v / 1e3) + 'k';
+  return { saved: say(saved), growth: say(total - saved), total: say(total) };
+}
+function opartThousands(v) { return '$' + (Math.round(v / 1000) * 1000).toLocaleString('en-US'); }
+
+/* Text in runs of [text, weight, color], from x (or ending at x), so a number can sit in bold beside its label. */
+function opartRuns(ctx, runs, x, y, px, right, halo) {
+  const font = w => `${w} ${px}px Archivo, sans-serif`;
+  let w = 0; runs.forEach(r => { ctx.font = font(r[1]); r[3] = ctx.measureText(r[0]).width; w += r[3]; });
+  let at = right ? x - w : x; ctx.textAlign = 'left';
+  runs.forEach(r => {
+    ctx.font = font(r[1]);
+    if (halo) { ctx.strokeStyle = halo; ctx.lineWidth = 7; ctx.lineJoin = 'round'; ctx.strokeText(r[0], at, y); }
+    ctx.fillStyle = r[2]; ctx.fillText(r[0], at, y); at += r[3];
+  });
+  return w;
+}
+
+function opartDraw(ctx, W, H, t, still, D) {
+  const I = OPART_INK, n = OPART_SAVE + OPART_SPEND, f = Math.round(Math.max(12.5, Math.min(17, H / 46)) * 2) / 2;
+  const big = Math.max(30, Math.min(58, H * .07)), top = big + f * 3.2, floor = H * .7, up = floor - top;
+  const step = wallNiceStep(D.start / 3), yMax = Math.max(...D.bal), X = k => k / n * W, Y = v => floor - v / yMax * up, px = X(OPART_SAVE);
+  const at = k => { const i = Math.min(n - 1, Math.floor(k)); return D.bal[i] + (D.bal[i + 1] - D.bal[i]) * (k - i); };
+  const put = k => D.put * k;
+  const reach = still ? n + 6 : opartEase(t / 3.4) * (n + 6);                             // the year the drawing has reached
+  const shown = k => still ? 1 : Math.min(1, Math.max(0, (reach - k) / 5));        // a label fades in once its year is drawn
+  const say = (k, draw) => { const a = shown(k); if (a > 0) { ctx.globalAlpha = a; draw(); ctx.globalAlpha = 1; } };
+
+  // Dollar gridlines.
+  ctx.lineWidth = 1; ctx.strokeStyle = I.faint; ctx.textAlign = 'left'; ctx.font = `400 ${f - 1}px Archivo, sans-serif`; ctx.fillStyle = I.text;
+  for (let v = step; v <= yMax * 1.001; v += step) {
+    ctx.beginPath(); ctx.moveTo(0, Y(v)); ctx.lineTo(W, Y(v)); ctx.stroke(); ctx.fillText(wallMoney(v), 0, Y(v) - f * .4);
   }
-  ctx.lineCap = 'round';
-  opartFaint(ctx, box, P.faint, o.clip);
-  [['grey', 1], ['deep', 1.1], ['gold', 1.1]].forEach(([c, w]) => { ctx.strokeStyle = OPART_INK[c]; ctx.lineWidth = w; ctx.stroke(P[c]); });
-  ctx.strokeStyle = OPART_INK.base; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(box.x, base); ctx.lineTo(box.x + box.w, base); ctx.stroke();
-}
 
-/* The faint lines round the wall, drawn on a layer of their own that fades to nothing at the box's edges (a clipped
-   wall, as in b, needs no fade). */
-let opartLayer = null;
-function opartFaint(ctx, box, path, clipped) {
-  const m = ctx.getTransform();
-  if (clipped) { ctx.strokeStyle = OPART_INK.faint; ctx.lineWidth = .6; ctx.stroke(path); return; }
-  const cw = ctx.canvas.width, ch = ctx.canvas.height;
-  if (!opartLayer) opartLayer = document.createElement('canvas');
-  if (opartLayer.width !== cw || opartLayer.height !== ch) { opartLayer.width = cw; opartLayer.height = ch; }
-  const L = opartLayer.getContext('2d');
-  L.setTransform(1, 0, 0, 1, 0, 0); L.globalCompositeOperation = 'source-over'; L.clearRect(0, 0, cw, ch); L.setTransform(m);
-  L.lineCap = 'round'; L.strokeStyle = OPART_INK.faint; L.lineWidth = .6; L.stroke(path);
-  L.globalCompositeOperation = 'destination-in';
-  const gx = L.createLinearGradient(box.x, 0, box.x + box.w, 0), gy = L.createLinearGradient(0, box.y, 0, box.y + box.h);
-  [[0, 0], [.1, 1], [.9, 1], [1, 0]].forEach(([at, a]) => { gx.addColorStop(at, `rgba(0,0,0,${a})`); gy.addColorStop(at, `rgba(0,0,0,${a})`); });
-  L.fillStyle = gx; L.fillRect(box.x, box.y, box.w, box.h); L.fillStyle = gy; L.fillRect(box.x, box.y, box.w, box.h);
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(opartLayer, 0, 0); ctx.restore();
-}
+  // The savings: what went in, its growth, and what is left while it pays.
+  const area = (from, to, hi, lo, color) => {
+    const end = Math.min(to, reach); if (end <= from) return;
+    ctx.beginPath(); ctx.moveTo(X(from), Y(lo(from)));
+    for (let k = from; k < end; k += .5) ctx.lineTo(X(k), Y(hi(k)));
+    ctx.lineTo(X(end), Y(hi(end)));
+    for (let k = end; k > from; k -= .5) ctx.lineTo(X(k), Y(lo(k)));
+    ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+  };
+  area(0, OPART_SAVE, put, () => 0, I.put);
+  area(0, OPART_SAVE, at, put, I.grown);
+  area(OPART_SAVE, n, at, () => 0, I.kept);
 
-/* a: the wall fills the picture. */
-function opartA(ctx, W, H, t, still, D) {
-  opartWall(ctx, { x: 0, y: H * .04, w: W, h: H * .92 }, D, t, still);
-}
+  if (reach > 0) {                                                                   // the top of what was saved, where the growth starts
+    const e = Math.min(OPART_SAVE, reach); ctx.beginPath(); ctx.moveTo(0, floor); ctx.lineTo(X(e), Y(put(e)));
+    ctx.strokeStyle = I.gold; ctx.lineWidth = 1.4; ctx.stroke();
+  }
 
-/* b: the wall in a circle, inside the seal's three rosettes turning slowly, each drawn as a band of fine strands. */
-function opartBGeom(W, H) {
-  const label = Math.min(190, Math.max(110, W * .2));
-  const R = Math.max(90, Math.min((W / 2 - label) / 1.14, H * .36));
-  return { cx: W / 2, cy: H * .5, R };
-}
-function opartB(ctx, W, H, t, still, D) {
-  const { cx, cy, R } = opartBGeom(W, H), s = R / 46;
-  const grow = still ? 1 : opartEase(t / 1.6);
-  [[46, 1], [40, -1], [34, 1]].forEach(([r, dir], q) => {
-    const turn = still ? 0 : dir * t * .035;
-    for (let strand = -1; strand <= 1; strand++) {
-      ctx.beginPath();
-      for (let k = 0; k <= 480; k++) {
-        const a = k / 480 * Math.PI * 2, z = (r + 3.2 * Math.cos(12 * (a - turn) + q * Math.PI)) * s + strand * 2.6;
-        const g = z * grow, X = cx + g * Math.cos(a), Y = cy + g * Math.sin(a);
-        k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
-      }
-      ctx.strokeStyle = strand ? OPART_INK.grey : OPART_INK.gold; ctx.lineWidth = strand ? .55 : .9; ctx.stroke();
-    }
-  });
-  const r = 29 * s, box = { x: cx - r * .86, y: cy - r * .78, w: 1.72 * r, h: r * 1.56 };
-  opartWall(ctx, box, D, t, still, { gap: Math.max(3, r / 30), clip: (x, y) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r });
-}
-/* Places the chapter list round the rings: eight fixed points, the first at the top, clockwise. */
-function opartPlaceRing(fig, W, H) {
-  const { cx, cy, R } = opartBGeom(W, H), far = R * 1.16;
-  fig.querySelectorAll('.toc li').forEach((li, k, all) => {
-    const a = -Math.PI / 2 + k / all.length * Math.PI * 2, x = cx + far * Math.cos(a), y = cy + far * Math.sin(a), c = Math.cos(a);
-    li.style.left = x + 'px'; li.style.top = y + 'px';
-    li.style.transform = `translate(${Math.abs(c) < .2 ? -50 : c < 0 ? -100 : 0}%, ${Math.sin(a) < -.9 ? -100 : Math.sin(a) > .9 ? 0 : -50}%)`;
-    li.style.textAlign = Math.abs(c) < .2 ? 'center' : c < 0 ? 'right' : 'left';
-  });
-}
+  // One strand for each year, from the line to the savings.
+  ctx.beginPath();
+  for (let k = 1; k < n; k++) if (k <= reach && k !== OPART_SAVE) { ctx.moveTo(X(k), floor); ctx.lineTo(X(k), Y(at(k))); }
+  ctx.strokeStyle = I.gold; ctx.globalAlpha = .55; ctx.lineWidth = .8; ctx.stroke(); ctx.globalAlpha = 1;
 
-/* c: a ribbon whose width is the savings: it rises through the working years, peaks at retirement, and narrows as it
-   pays out, rolling as it flows (the roll travels left to right). From retirement on, one strand a year drops to the
-   line below: the paycheck. */
-function opartC(ctx, W, H, t, still) {
-  const peak = .42, years = 26, top = H * .12, span = H * .46, floor = H * .86, N = 18;
-  const bal = s => s < peak ? .1 + .9 * Math.pow(s / peak, 1.7) : 1 - .42 * ((s - peak) / (1 - peak)) + .025 * Math.sin((s - peak) * 38);
-  const yAt = s => top + (1 - bal(s)) * span;
-  const reveal = still ? 1 : opartEase(t / 2.4);
-  ctx.lineCap = 'round';
-  for (let i = 0; i < N; i++) {
-    const u = (i + .5) / N - .5;
+  // The savings line: fine silk lines under one strong edge, wider where the savings are larger.
+  const curve = (off, a = 0, b = Math.min(n, reach)) => {
     ctx.beginPath();
-    for (let x = 0; x <= W * reveal; x += 4) {
-      const s = x / W, half = (10 + 46 * bal(s)) * (H / 1000), th = s * 11 - (still ? 0 : t * .7);
-      const y = yAt(s) + u * 2 * half * Math.cos(th) + (still ? 0 : Math.sin(s * 6 + t * .4) * 1.2);
-      x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    for (let k = a; ; k = Math.min(b, k + .5)) { const v = at(k), y = Math.min(floor, Y(v) + off * v / yMax); k === a ? ctx.moveTo(X(k), y) : ctx.lineTo(X(k), y); if (k >= b) break; }
+    ctx.stroke();
+  };
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = I.gold;
+  if (reach > 0) { ctx.lineWidth = .8; for (let q = 1; q <= 6; q++) curve(q * up * .011); ctx.lineWidth = 2.4; curve(0); }
+
+  // Money moving: up the strands into the savings while saving, down them as paychecks after.
+  if (!still && t > 3.8) {
+    const T = t - 3.8, on = Math.min(1, T / 1.5), CUT = 8;
+    ctx.strokeStyle = I.gold; ctx.lineWidth = 2.2; ctx.lineCap = 'butt';
+    for (let k = 2; k < n; k++) {
+      if (k === OPART_SAVE) continue;
+      const p = (T * .11 + k * .618) % 1.6; if (p > 1.2) continue;
+      const y0 = floor, y1 = Y(at(k)), dir = k < OPART_SAVE ? 1 : -1;
+      for (let q = 0; q < CUT; q++) {
+        const a = Math.min(1, Math.max(0, p - q * .025)), b = Math.min(1, Math.max(0, p - (q + 1) * .025)); if (a <= b) continue;
+        const h = s => dir > 0 ? y0 + (y1 - y0) * s : y1 + (y0 - y1) * s;
+        ctx.globalAlpha = on * (1 - q / CUT) * .9; ctx.beginPath(); ctx.moveTo(X(k), h(b)); ctx.lineTo(X(k), h(a)); ctx.stroke();
+      }
     }
-    ctx.strokeStyle = Math.abs(u) > .4 ? OPART_INK.grey : OPART_INK.gold; ctx.lineWidth = .8; ctx.stroke();
+    ctx.globalAlpha = 1;
   }
-  for (let k = 0; k < years; k++) {
-    const s = peak + (k + .5) / years * (1 - peak), x = s * W;
-    const show = still ? 1 : opartEase((t - 1.5 - k * .06) / .9);
-    if (show <= 0 || x > W * reveal) continue;
-    const y0 = yAt(s) + 8, y1 = y0 + (floor - y0) * show;
-    ctx.beginPath(); ctx.moveTo(x, y0);
-    ctx.bezierCurveTo(x, y0 + (y1 - y0) * .4, x + (still ? 0 : Math.sin(t * .6 + k) * 2), y0 + (y1 - y0) * .7, x, y1);
-    ctx.strokeStyle = OPART_INK.gold; ctx.lineWidth = .9; ctx.stroke();
+
+  // The line, the ages and retirement.
+  ctx.strokeStyle = I.base; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, floor); ctx.lineTo(W, floor); ctx.stroke();
+  if (reach >= OPART_SAVE) { ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, floor); ctx.lineTo(px, Y(D.start)); ctx.stroke(); }
+  ctx.font = `400 ${f}px Archivo, sans-serif`; ctx.fillStyle = I.ink2;
+  for (let k = 0; k <= n; k += k === 0 ? 15 : 10) { ctx.textAlign = k === 0 ? 'left' : k === n ? 'right' : 'center'; ctx.fillText((k === 0 ? 'Age ' : '') + (D.age - OPART_SAVE + k), X(k), floor + f * 1.5); }
+
+  // Labels on the graph. Two brackets at retirement stack what was saved and the growth on top of it up to the total.
+  const two = up > 300, num = Math.max(20, f * 1.6), P = opartParts(D), brX = px - f * .55, txX = brX - f * .75;
+  const bracket = (lo, hi) => {
+    const a = Y(lo) - 3, b = Y(hi) + 3; ctx.beginPath(); ctx.moveTo(brX - f * .4, a); ctx.lineTo(brX, a); ctx.lineTo(brX, b); ctx.lineTo(brX - f * .4, b);
+    ctx.strokeStyle = I.deep; ctx.lineWidth = 1.5; ctx.lineJoin = 'miter'; ctx.stroke();
+  };
+  const tag = (label, v, y, halo) => {
+    if (two) {
+      ctx.font = `400 ${num}px Newsreader, serif`; ctx.textAlign = 'right'; ctx.strokeStyle = halo; ctx.lineWidth = 7; ctx.lineJoin = 'round';
+      ctx.strokeText(v, txX, y); ctx.fillStyle = I.base; ctx.fillText(v, txX, y);
+      opartRuns(ctx, [[label, 500, I.ink2]], txX, y + f * 1.25, f, true, halo);
+    } else opartRuns(ctx, [[label + '  ', 400, I.ink2], [v, 600, I.base]], txX, y + f * .35, f, true, halo);
+  };
+  const kL = OPART_SAVE - (two ? 7 : 11);
+  say(OPART_SAVE, () => {
+    bracket(put(OPART_SAVE), D.start); bracket(0, put(OPART_SAVE));
+    // Growth sits low, where the savings line is clear of it; in a short window it stacks, or drops the word, rather than cover the line.
+    const lid = Y(put(OPART_SAVE)), more = '+' + P.growth;
+    if (two) tag('growth', more, lid - f * 1.95, I.grown);
+    else {
+      ctx.font = `600 ${f}px Archivo, sans-serif`; const wN = ctx.measureText(more).width; ctx.font = `400 ${f}px Archivo, sans-serif`; const wL = ctx.measureText('growth  ').width;
+      const room = w => { const v = at((txX - w - 4) / W * n); return lid - (Y(v) + v / yMax * up * .066); };
+      const bold = [more, 600, I.base], word = ['growth', 400, I.ink2];
+      if (room(wN + wL) > f * 1.7) opartRuns(ctx, [['growth  ', 400, I.ink2], bold], txX, lid - f * .55, f, true, I.grown);
+      else if (room(Math.max(wN, wL)) > f * 2.5) { opartRuns(ctx, [bold], txX, lid - f * 1.55, f, true, I.grown); opartRuns(ctx, [word], txX, lid - f * .5, f, true, I.grown); }
+      else opartRuns(ctx, [bold], txX, lid - f * .55, f, true, I.grown);
+    }
+    tag('saved', P.saved, (Y(put(kL)) + floor) / 2, I.put);
+    ctx.textAlign = 'center'; ctx.font = `300 ${big}px Newsreader, serif`; ctx.fillStyle = I.base; ctx.fillText(P.total, px, Y(D.start) - f * .9);
+    ctx.font = `500 ${f}px Archivo, sans-serif`; ctx.fillStyle = I.deep; ctx.fillText('Retirement, age ' + D.age, px, Y(D.start) - f * 1.5 - big * .86);
+  });
+  say(n - 1, () => {
+    const last = D.age + OPART_SPEND, runs = D.goneAge ? [['Spent by age ', 400, I.ink2], [String(D.goneAge), 600, I.base]] : [[opartShort(D.end), 600, I.base], [' still there at ' + last, 400, I.ink2]];
+    ctx.font = `500 ${f}px Archivo, sans-serif`;
+    const span = ctx.measureText(runs.map(r => r[0]).join('')).width;
+    opartRuns(ctx, runs, W, Math.min(Y(at(Math.max(0, n * (1 - span / W)))), Y(D.end)) - f * .8, f, true, I.halo);
+  });
+
+  // Underneath, year by year: what is set aside, then what it pays, on one scale.
+  const rowY = floor + f * 3.9, foot = H - 2, tall = foot - rowY - f * .9, most = Math.max(D.put, D.pay), wide = W / n * .62;
+  ctx.fillStyle = I.put;
+  for (let k = 0; k < n; k++) {
+    const v = k < OPART_SAVE ? D.put : D.paid[k - OPART_SAVE], h = v / most * tall * (still ? 1 : opartEase((reach - k) / 4));
+    if (h <= 0) continue;
+    ctx.fillStyle = k < OPART_SAVE ? I.put : I.gold; ctx.fillRect(X(k) + (W / n - wide) / 2, foot - h, wide, h);
   }
-  ctx.strokeStyle = OPART_INK.base; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(0, floor); ctx.lineTo(W, floor); ctx.stroke();
-  const px = peak * W;
-  ctx.strokeStyle = OPART_INK.grey; ctx.setLineDash([2, 4]);
-  ctx.beginPath(); ctx.moveTo(px, top - H * .05); ctx.lineTo(px, floor); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = OPART_INK.text; ctx.font = `500 ${Math.round(Math.max(12, Math.min(16, H / 60)))}px Archivo, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.fillText('Saving', px / 2, floor + 24); ctx.fillText('Spending', (px + W) / 2, floor + 24);
-  ctx.fillStyle = OPART_INK.deep; ctx.fillText('Retirement', px, top - H * .065);
+  ctx.strokeStyle = I.base; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, foot); ctx.lineTo(W, foot); ctx.stroke();
+  say(1, () => opartRuns(ctx, [['Saved each year  ', 400, I.ink2], [opartThousands(D.put), 600, I.base]], 0, rowY, f));
+  say(OPART_SAVE + 2, () => opartRuns(ctx, [['Paid out each year  ', 400, I.ink2], [opartThousands(D.pay), 600, I.base]], px + (W / n - wide) / 2, rowY, f));
 }
 
-function opartCaption(v, D) {
-  if (v === 'c') return 'Savings grow while you work, then become the paycheck: <b>one strand for each year</b> of spending.';
-  return `<b>${D.n} years of paychecks</b>, ${D.first} to ${D.last}, in the order the markets came. Above the line, the paycheck; below it, the shares sold to pay it, darker in and just after a down year.`;
+function opartCaption(D) {
+  const P = opartParts(D), then = D.goneAge ? `${opartShort(D.cameOut)} comes out as paychecks before it is spent at ${D.goneAge}` : `${opartShort(D.cameOut)} comes out as paychecks over ${OPART_SPEND} years`;
+  return `<b>${P.saved} saved + ${P.growth} of growth = ${P.total} at retirement.</b> Then <b>${then}.</b> An illustration in today’s dollars, before taxes and fees: equal savings each year for ${OPART_SAVE} years, growing a steady ${Math.round(OPART_REAL * 100)}% annualized above inflation. Real markets are never this steady, and that is where the chapters begin.`;
 }
 
-/* Starts the picture in <figure class="opart">. Returns nothing; it stops itself once the figure leaves the page. */
-function startOpeningArt(fig, v) {
+let opartRefresh = null;
+
+/* Starts the chart in <figure class="opart">. Returns nothing; it stops itself once the figure leaves the page. */
+function startOpeningArt(fig) {
   const cv = fig.querySelector('canvas'), ctx = cv.getContext('2d');
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const D = v === 'c' ? null : opartWallData();
-  fig.querySelector('figcaption').innerHTML = opartCaption(v, D);
+  let D = null;
+  const facts = () => { D = opartLife(getHH()); fig.querySelector('figcaption').innerHTML = opartCaption(D); };
+  facts();
   let W = 0, H = 0, raf = 0;
   const t0 = performance.now();
   window.opartFrames = 0;
   const paint = t => {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
     const dpr = cv.width / (W || 1); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (v === 'a') opartA(ctx, W, H, t, still, D); else if (v === 'b') opartB(ctx, W, H, t, still, D); else opartC(ctx, W, H, t, still);
+    opartDraw(ctx, W, H, t, still, D);
   };
   const size = () => {
     const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
     W = r.width; H = r.height; cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
-    if (v === 'b') opartPlaceRing(fig, W, H);
     if (still) paint(99);
   };
   const ro = new ResizeObserver(size); ro.observe(cv); size();
+  // A change in the "Your household" drawer shows at once.
+  opartRefresh = () => { if (!cv.isConnected) return; facts(); if (still) paint(99); };
+  if (still && document.fonts) document.fonts.ready.then(() => { if (cv.isConnected) paint(99); });
   if (still) return;
   const frame = now => {
     if (!cv.isConnected) { ro.disconnect(); window.opartRunning = false; return; }

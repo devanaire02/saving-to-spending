@@ -181,17 +181,16 @@ function crossChapter(from, dir) {
 
 /* The seal, the title, one line, Begin and the eight chapter names. In print the names are a plain list. */
 function openingHtml(forPrint) {
-  const art = !forPrint && typeof opartVariant === 'function' ? opartVariant() : '';
   const names = CHAPTER_ORDER.map((id, k) => {
     const inner = `<span class="num">${k + 1}</span>${escHtml(chapterName(id))}`;
     return forPrint ? `<li>${inner}</li>` : `<li><button type="button" data-ch="${id}">${inner}</button></li>`;
   }).join('');
   const toc = `<ol class="toc" aria-label="Chapters">${names}</ol>`;
-  return `<div class="opening${art ? ' has-art art-' + art : ''}"><div class="optext">${art ? '' : '<svg class="bigseal" viewBox="-52 -52 104 104" aria-hidden="true"></svg>'}
+  return `<div class="opening${forPrint ? '' : ' has-art'}"><div class="optext">${!forPrint ? '' : '<svg class="bigseal" viewBox="-52 -52 104 104" aria-hidden="true"></svg>'}
     ${headline('Eight chapters, one picture', 'From Saving to Spending')}
     <p class="lede">The same paycheck, from the same savings, can meet very different markets, depending on the years it is paid in. Eight chapters follow one picture, the paycheck wall, through the move from saving to spending.</p>
     ${forPrint ? '' : '<button type="button" class="begin">Begin</button>'}
-    ${art === 'b' ? '' : toc}</div>${art ? `<figure class="opart"><div class="opcanvas"><canvas aria-hidden="true"></canvas>${art === 'b' ? toc : ''}</div><figcaption></figcaption></figure>` : ''}</div>`;
+    ${toc}</div>${forPrint ? '' : '<figure class="opart"><div class="opcanvas"><canvas aria-hidden="true"></canvas></div><figcaption></figcaption></figure>'}</div>`;
 }
 
 function showOpening() {
@@ -201,9 +200,7 @@ function showOpening() {
   const page = document.getElementById('page');
   page.dataset.ch = 'start';
   page.innerHTML = openingHtml(false);
-  if (page.querySelector('.bigseal')) drawSeal(page.querySelector('.bigseal'));
-  const art = page.querySelector('.opart');
-  if (art) startOpeningArt(art, opartVariant());
+  startOpeningArt(page.querySelector('.opart'));
   document.getElementById('panel').innerHTML = '';
   page.querySelector('.begin').addEventListener('click', () => runDrawing(showChapter(CHAPTER_ORDER[0])));
   page.querySelectorAll('.toc button').forEach(b => b.addEventListener('click', () => runDrawing(showChapter(b.dataset.ch))));
@@ -276,6 +273,7 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
   const src = document.getElementById('srclink');
   if (src) src.addEventListener('click', () => runDrawing(showView('sources')));
   // A household change redraws the chapter on the page at the step it is on.
+  onHH(() => { if (opartRefresh) opartRefresh(); });
   onHH(() => { const s = Present.stepper; if (s && CHAPTERS[currentChapter] === s.chapter) runDrawing(s.go(s.step)); });
 
   const away = () => currentChapter === 'start' || currentChapter === 'sources';
