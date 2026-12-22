@@ -187,8 +187,8 @@ function openingHtml(forPrint) {
   }).join('');
   const toc = `<ol class="toc" aria-label="Chapters">${names}</ol>`;
   return `<div class="opening${forPrint ? '' : ' has-art'}"><div class="optext">${!forPrint ? '' : '<svg class="bigseal" viewBox="-52 -52 104 104" aria-hidden="true"></svg>'}
-    ${headline('Eight chapters, one picture', 'From Saving to Spending')}
-    <p class="lede">The same paycheck, from the same savings, can meet very different markets, depending on the years it is paid in. Eight chapters follow one picture, the paycheck wall, through the move from saving to spending.</p>
+    ${headline('Eight chapters', 'From Saving to Spending')}
+    <p class="lede">The same paycheck, from the same savings, can meet very different markets, depending on the years it is paid in. The paycheck wall comes next: one column for each year, followed through all eight chapters.</p>
     ${forPrint ? '' : '<button type="button" class="begin">Begin</button>'}
     ${toc}</div>${forPrint ? '' : '<figure class="opart"><div class="opcanvas"><canvas aria-hidden="true"></canvas></div><figcaption></figcaption></figure>'}</div>`;
 }
