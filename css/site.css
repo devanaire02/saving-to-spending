@@ -173,15 +173,15 @@ main{position:relative}
 body[data-view="start"] main,body[data-view="sources"] main{margin:0}
 body[data-view="start"] #page,body[data-view="sources"] #page{grid-column:1/-1;padding-left:clamp(1.4rem,3.2vw,3.2rem);padding-right:clamp(1.4rem,3.2vw,3.2rem)}
 body[data-view="start"] #panel,body[data-view="sources"] #panel{display:none}
-.opening{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(1rem,2.4vh,2.2rem);padding:clamp(1.5rem,6vh,6rem) 0}
+.opening{flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:clamp(1rem,2.4vh,2.2rem);padding:clamp(1.5rem,6vh,6rem) 0}
 .bigseal{width:clamp(5.5rem,8vw + 2rem,11rem);height:clamp(5.5rem,8vw + 2rem,11rem);overflow:visible;flex:none}
 .bigseal path{fill:none;stroke:var(--goldL);stroke-width:.9;vector-effect:non-scaling-stroke}
-.opening .hl{align-items:center;gap:clamp(.8rem,1.6vh,1.4rem)}#page .opening .stmt{font-size:clamp(3rem,3.6vw + 1.8rem,7.4rem);line-height:1}
+.opening .hl{align-items:flex-start;gap:clamp(.8rem,1.6vh,1.4rem)}#page .opening .stmt{font-size:clamp(3rem,3.6vw + 1.8rem,7.4rem);line-height:1}
 .opening .lede{max-width:50ch;font-size:clamp(1.05rem,.5vw + .85rem,1.45rem)}
 .begin{background:var(--goldO);color:#151515;font-weight:600;border:1px solid var(--goldO);padding:.8rem 2.6rem;font-size:clamp(.95rem,.2vw + .9rem,1.1rem)}
 .begin:hover{background:#e6cb93}
 .begin:focus-visible,.toc button:focus-visible,.sources a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-.toc{list-style:none;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem clamp(1rem,1.6vw,2.2rem);max-width:72rem;margin-top:clamp(.5rem,2vh,2rem)}
+.toc{list-style:none;padding:0;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:.5rem clamp(1rem,1.6vw,2.2rem);max-width:72rem;margin-top:clamp(.5rem,2vh,2rem)}
 .toc button,.toc li{color:var(--ink2);font-size:clamp(.9rem,.25vw + .8rem,1.08rem);border-bottom:1px solid transparent;padding:.15rem 0}
 .toc button:hover{color:var(--ink);border-bottom-color:var(--goldL)}
 .toc .num{color:var(--gold);font-variant-numeric:lining-nums;margin-right:.45rem}
