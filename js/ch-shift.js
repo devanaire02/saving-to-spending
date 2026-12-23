@@ -43,8 +43,8 @@ CHAPTERS.shift = {
       figs = [annFig, { n: fmtPct(inOrder[worst]), label: `the worst year after inflation, ${R.fwd.years[worst]}` }];
     } else if (k === 3) {
       figs = [
-        { n: `${fmtMoney(hh.start)} → ${fmtMoney(keepF)}`, gold: true, label: `with the returns in order, nothing taken out, in ${R.first} dollars` },
-        { n: `${fmtMoney(hh.start)} → ${fmtMoney(keepR)}`, label: 'in the opposite order: the same, either way' },
+        { n: fmtMoney(keepF), gold: true, label: `from ${fmtMoney(hh.start)}, with the returns in order, nothing taken out, in ${R.first} dollars` },
+        { n: fmtMoney(keepR), label: `from ${fmtMoney(hh.start)}, in the opposite order: the same, either way` },
         annFig
       ];
     } else {

@@ -83,6 +83,23 @@ function renderPanel(figs, note) {
   panel.innerHTML = figs.map(f =>
     `<div class="fig"><div class="n${f.gold ? ' g' : ''}">${escHtml(f.n)}</div><p>${escHtml(f.label)}</p></div>`).join('') +
     `<p class="src">${note ? escHtml(note) + ' ' : ''}${escHtml(HISTORY.source)}. Returns before taxes and fees.${checked ? ' Checked ' + checked + '.' : ''}</p>`;
+  fitFigs(panel);
+}
+
+/* A big figure never runs past the panel: one that would is set just small enough to fit, and figures that fit keep
+   their full size. Run again when the window or the fonts change. */
+function fitFigs(panel) {
+  if (!panel || typeof getComputedStyle === 'undefined') return;
+  for (const n of panel.querySelectorAll('.fig .n')) {
+    n.style.fontSize = '';
+    const w = n.clientWidth, s = n.scrollWidth;
+    if (w > 0 && s > w + 0.5) n.style.fontSize = (parseFloat(getComputedStyle(n).fontSize) * w / s * 0.98).toFixed(2) + 'px';
+  }
+}
+if (typeof window !== 'undefined') {
+  let fitT = 0;
+  window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => fitFigs(document.getElementById('panel')), 60); });
+  if (document.fonts) document.fonts.ready.then(() => fitFigs(document.getElementById('panel')));
 }
 
 /* ---------- Shared by the layered chapters (2, 3, 4 and 8) ---------- */
